@@ -47,7 +47,8 @@
 
 <script>
 // ELK-BLEDOM / Lotus Lantern family: 9-byte commands written to service FFF0, characteristic FFF3 (some clones use FFE0/FFE1).
-const SERVICES = [0xfff0, 0xffe0], CHARS = [0xfff3, 0xffe1];
+const uuid = n => '0000' + n.toString(16) + '-0000-1000-8000-00805f9b34fb'; // full UUIDs: Bluefy ignores short numeric ones
+const SERVICES = [0xfff0, 0xffe0].map(uuid), CHARS = [0xfff3, 0xffe1].map(uuid);
 const POSITIONS = ['Front', 'Left', 'Middle', 'Right', 'Back'];
 const SWATCHES = ['#ff0000', '#ff6a00', '#ffd000', '#00ff00', '#00e5ff', '#0000ff', '#a000ff', '#ff00aa', '#ffffff'];
 const pkt = {
@@ -68,9 +69,10 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 
 // --- Bluetooth -------------------------------------------------------------
 function pickDevice(all) {
+  msg('Opening Bluetooth list…');
   if (all) return navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
   return navigator.bluetooth.requestDevice({
-    filters: [{ services: [0xfff0] }, { namePrefix: 'BLED' }, { namePrefix: 'ELK' }, { namePrefix: 'MELK' }, { namePrefix: 'BJ_LED' }, { namePrefix: 'LEDBLE' }],
+    filters: [{ services: [SERVICES[0]] }, { namePrefix: 'BLED' }, { namePrefix: 'ELK' }, { namePrefix: 'MELK' }, { namePrefix: 'BJ_LED' }, { namePrefix: 'LEDBLE' }],
     optionalServices: SERVICES,
   });
 }
