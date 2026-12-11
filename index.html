@@ -33,6 +33,7 @@
 <body>
 <header><h1>My Lights</h1><button class="pri" id="add">+ Add light</button></header>
 <p id="msg" role="status"></p>
+<button id="addAll">Can't find it? Show all devices</button>
 
 <h2>Layout</h2>
 <div id="layout"></div>
@@ -66,7 +67,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 // --- Bluetooth -------------------------------------------------------------
-function pickDevice() {
+function pickDevice(all) {
+  if (all) return navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
   return navigator.bluetooth.requestDevice({
     filters: [{ services: [0xfff0] }, { namePrefix: 'BLED' }, { namePrefix: 'ELK' }, { namePrefix: 'MELK' }, { namePrefix: 'BJ_LED' }, { namePrefix: 'LEDBLE' }],
     optionalServices: SERVICES,
@@ -147,7 +149,7 @@ function lightCard(l) {
   const connectBtn = el('button', { className: ok ? '' : 'pri', textContent: ok ? 'Identify' : 'Connect' });
   connectBtn.onclick = async () => {
     if (ok) return identify(l);
-    try { await attach(l, await pickDevice()); } catch (e) { if (e.name !== 'NotFoundError') msg(e.message); }
+    try { await attach(l, await pickDevice()); } catch (e) { msg(e.name === 'NotFoundError' ? NOT_FOUND : e.name + ': ' + e.message); }
   };
   const del = el('button', { textContent: 'Remove' });
   del.onclick = () => { if (confirm('Remove ' + l.name + '?')) { conn[l.id]?.device.gatt.disconnect(); state.lights = state.lights.filter(x => x !== l); save(); render(); } };
@@ -187,10 +189,13 @@ function render() {
   }));
 }
 
-$('#add').onclick = async () => {
+const NOT_FOUND = 'No light picked. If the list was empty: swipe Lotus Lantern closed, make sure the lights are powered, allow Bluetooth for Bluefy in iPhone Settings, then try "Show all devices".';
+$('#add').onclick = () => addLight(false);
+$('#addAll').onclick = () => addLight(true);
+async function addLight(all) {
   if (!navigator.bluetooth) return msg('Bluetooth not available here. Open this page in the Bluefy app.');
   try {
-    const device = await pickDevice();
+    const device = await pickDevice(all);
     let light = state.lights.find(l => l.deviceId === device.id);
     if (!light) {
       const n = state.lights.length;
@@ -198,8 +203,8 @@ $('#add').onclick = async () => {
       state.lights.push(light); save();
     }
     await attach(light, device);
-  } catch (e) { if (e.name !== 'NotFoundError') msg(e.message); }
-};
+  } catch (e) { msg(e.name === 'NotFoundError' ? NOT_FOUND : e.name + ': ' + e.message); }
+}
 
 $('#saveScene').onclick = () => {
   const name = prompt('Name this combo', 'Combo ' + (state.scenes.length + 1)); if (!name) return;
