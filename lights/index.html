@@ -28,6 +28,7 @@
   .sw { width:36px; height:36px; min-height:0; padding:0; border-radius:50%; border:2px solid #fff2; }
   input[type=color] { width:52px; height:40px; border:0; background:none; padding:0; }
   input[type=range] { flex:1; min-width:140px; }
+  .rg { background:linear-gradient(90deg,#c00 50%,#090 50%); font-weight:600; margin:0 8px 8px 0; }
   .scene { display:inline-flex; margin:0 8px 8px 0; } .scene button:first-child { border-radius:10px 0 0 10px; } .scene button:last-child { border-radius:0 10px 10px 0; padding:10px; color:var(--dim); }
 </style>
 </head>
@@ -199,7 +200,10 @@ function render() {
   const allOff = el('button', { textContent: 'All off' }); allOff.onclick = () => state.lights.forEach(l => update(l, { on: false }));
   $('#all').replaceChildren(allOn, allOff, allColor);
 
-  $('#scenes').replaceChildren(...state.scenes.map((s, i) => {
+  const redGreen = el('button', { className: 'rg', textContent: 'Red + Green' });
+  redGreen.onclick = () => POSITIONS.flatMap(p => state.lights.filter(l => l.pos === p))
+    .forEach((l, i) => update(l, { color: i % 2 ? '#00ff00' : '#ff0000', on: true }));
+  $('#scenes').replaceChildren(redGreen, ...state.scenes.map((s, i) => {
     const go = el('button', { textContent: s.name });
     go.onclick = () => state.lights.forEach(l => s.lights[l.id] && update(l, s.lights[l.id]));
     const x = el('button', { textContent: '✕', 'aria-label': 'Delete combo ' + s.name });
